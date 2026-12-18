@@ -1,20 +1,18 @@
 // Animation loop with a capped variable timestep.
 
-export function createLoop({ update, render, maxDt = 1 / 20 }) {
-  let raf = 0;
+export function createLoop({ renderer, update, render, maxDt = 1 / 20 }) {
   let running = false;
   let last = 0;
   let time = 0;
   let frame = 0;
 
-  function tick(now) {
-    raf = requestAnimationFrame(tick);
+  function tick(now, xrFrame) {
     const raw = last ? now - last : 1000 / 60;
     last = now;
-    const dt = Math.min(raw / 1000, maxDt);
+    const dt = Math.max(0, Math.min(raw / 1000, maxDt));
     time += dt;
     frame++;
-    update(dt);
+    update(dt, xrFrame);
     render(dt);
   }
 
@@ -23,9 +21,9 @@ export function createLoop({ update, render, maxDt = 1 / 20 }) {
       if (running) return;
       running = true;
       last = 0;
-      raf = requestAnimationFrame(tick);
+      renderer.setAnimationLoop(tick);
     },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    stop() { running = false; renderer.setAnimationLoop(null); },
     get time() { return time; },
     get frame() { return frame; },
   };

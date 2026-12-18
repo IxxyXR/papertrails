@@ -369,6 +369,8 @@ export function createControls({ domElement, camera, traveller }) {
   }
 
   return {
+    firstInput,
+    walkTo(x, z) { setTarget(x, z, false); },
     /** Current click-to-walk target {x,z} in world space, or null. */
     get target() { return target; },
     clearTarget() { if (target) dropTarget(); },

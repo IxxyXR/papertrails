@@ -25,7 +25,12 @@
     <style>
       html, body { cursor: none; margin: 0; height: 100%; overflow: hidden; background: #1c130d; }
       canvas#atlas { cursor: none; position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
-      /* The only on-screen text allowed: a plain fading hint. No panels, no buttons. */
+      #vr {
+        position: fixed; right: 18px; top: 18px; cursor: pointer;
+        padding: 12px 20px; border-radius: 24px; border: 1px solid #674428;
+        background: #fff0d6; color: #432813; font: 16px Georgia, serif;
+      }
+      #vr:hover { background: #fffaf0; }
       #hint {
         position: fixed; left: 0; right: 0; bottom: 4.5vh; text-align: center;
         font: 500 13px/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.14em;
@@ -37,6 +42,7 @@
   </head>
   <body>
     <canvas id="atlas" tabindex="0"></canvas>
+    <button id="vr" hidden>Enter VR</button>
     <div id="hint">WASD / click to walk &nbsp;·&nbsp; Shift run &nbsp;·&nbsp; Ctrl slow &nbsp;·&nbsp; Tab map &nbsp;·&nbsp; N night &nbsp;·&nbsp; M music &nbsp;·&nbsp; V view</div>
     <script type="module" src="/src/main.js"></script>
   </body>

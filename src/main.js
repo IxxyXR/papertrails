@@ -13,6 +13,7 @@ import { createControls } from './player/controls.js';
 import { createFollowCamera } from './camera/follow.js';
 import { createRenderer } from './render/renderer.js';
 import { createLights } from './render/lights.js';
+import { createVR } from './render/vr.js';
 import { createPost } from './render/post.js';
 import { createMaterials } from './render/materials.js';
 import { createPaperAudio } from './audio/paper.js';
@@ -81,40 +82,53 @@ async function boot() {
   const idle = { x: 0, z: 0 };
   const _right = new THREE.Vector3();
 
-  function update(dt) {
+  const vr = createVR({ renderer, scene, traveller, controls, atlasmap: game.atlasmap,
+    onExit() { follow.snap(traveller); resize(); },
+  });
+
+  function update(dt, xrFrame) {
     state.time = loop.time;
     state.frame = loop.frame;
-    const input = controls.getInput(dt) || idle;
-    traveller.update(dt, game.modal() ? idle : input); // No walking while the atlas page is open.
+    const stick = xrFrame ? vr.update(xrFrame) : idle;
+    const camera = xrFrame ? vr.view : follow.camera;
+    const input = !stick || stick.x || stick.z ? stick : controls.getInput(dt);
+    traveller.update(dt, game.modal() || !input ? idle : input); // No walking while the atlas page is open.
     const p = traveller.position;
     const t = state.traveller;
     t.x = p.x; t.y = p.y; t.z = p.z;
     t.dirX = traveller.moveDir.x; t.dirZ = traveller.moveDir.z; t.speed = traveller.speed;
-    _right.setFromMatrixColumn(follow.camera.matrixWorld, 0);
+    _right.setFromMatrixColumn(camera.matrixWorld, 0);
     const rl = hypot2(_right.x, _right.z) || 1;
     state.listener.x = p.x; state.listener.z = p.z;
     state.listener.rightX = _right.x / rl; state.listener.rightZ = _right.z / rl;
     world.update(dt, p, traveller.moveDir);
-    views.update(dt);
-    follow.update(dt, traveller);
+    if (!xrFrame) {
+      views.update(dt);
+      follow.update(dt, traveller);
+    }
     daynight.update(dt);
-    if (life) life.update(dt, p, follow.camera);
+    if (life) life.update(dt, p, camera);
     if (animals) animals.update(dt);
     game.update(dt);
-    lights.update(dt, traveller, follow.camera);
+    lights.update(dt, traveller, camera);
     materials.update(dt);
   }
 
   function render(dt) {
+    if (renderer.xr.isPresenting) {
+      renderer.render(scene, vr.camera);
+      return;
+    }
     post.setFocus(follow.focusPoint);
     post.render(dt);
     game.atlasmap.render(); // Drawn over the finished frame; no-op while closed.
   }
 
-  const loop = createLoop({ update, render });
+  const loop = createLoop({ renderer, update, render });
 
   // ---- resize -----------------------------------------------------------------------------------
   function resize() {
+    if (renderer.xr.isPresenting) return;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     setRendererSize(w, h);
